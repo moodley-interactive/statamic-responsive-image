@@ -6,7 +6,7 @@
 
 ## Features
 
-- Works with [Glide](https://glide.thephpleague.com/) and [Imgix](https://www.imgix.com/)
+- Works with [Glide](https://glide.thephpleague.com/), [Imgix](https://www.imgix.com/), and [Cloudflare Image Transformations](https://developers.cloudflare.com/images/optimization/transformations/url/)
 - Generates `picture` elements with the correct `sizes` attribute, based on your pages grid system
 - Supports art directed images
 - Supports aspect ratios
@@ -42,6 +42,12 @@ import lazySizes from 'lazysizes'
 ## Config
 
 The published config can be found in `config/statamic-image-renderer.php` and you can set up the breakpoints, the image provider and the container size for your main content.
+
+### Cloudflare Image Transformations
+
+Set `provider` to `cloudflare` in the published configuration. Set `CLOUDFLARE_IMAGE_URL` to the public asset origin where both the original object paths and `/cdn-cgi/image/` are available. Configure `cloudflare_disk` for the asset disk and `cloudflare_container` for the asset container used to resolve URL strings. Both default to `s3`.
+
+During an imgix migration, set `LEGACY_IMGIX_URL` to the former public asset base URL so the renderer can resolve existing references while `AWS_URL` is switched separately. Assets outside the configured disk and unsupported file types use their original URLs.
 
 ## Placeholder
 
@@ -84,7 +90,7 @@ This tells the tag, that this image is not in the page grid and is rather a full
 ```
 {{ resp:image container_full_width="true" }}
 ```
-### Crop to faces (only supported with imgix)
+### Crop to faces (imgix and Cloudflare)
 
 Crop to faces in the picture instead of the focalpoint or center.
 

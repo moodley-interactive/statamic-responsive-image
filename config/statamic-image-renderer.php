@@ -22,13 +22,18 @@ return [
     | Provider
     |--------------------------------------------------------------------------
     | Can currently be
-    | imgix, glide
+    | imgix, glide, cloudflare
     |
     */
 
     'provider' => 'glide',
 
     'imgix_url' => env('AWS_URL'),
+
+    'cloudflare_url' => env('CLOUDFLARE_IMAGE_URL'),
+    'cloudflare_disk' => 's3',
+    'cloudflare_container' => 's3',
+    'legacy_imgix_url' => env('LEGACY_IMGIX_URL'),
 
     /*
     |--------------------------------------------------------------------------

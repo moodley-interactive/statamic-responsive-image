@@ -2,6 +2,7 @@
 
 namespace Mia\ImageRenderer\Tags;
 
+use Mia\ImageRenderer\CloudflareImage;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Assets\Asset;
 use Statamic\Tags\Tags;
@@ -76,7 +77,7 @@ class ResponsiveImageTag extends Tags
 		// push a mobile breakpoint, so we can use all other tw breakpoints later
 		$breakpoints = array("mobile" => 0) + $breakpoints;
 
-		if ($provider === "imgix") {
+		if ($provider === "imgix" || $provider === "cloudflare") {
 			$types = ['jpg'];
 		} else {
 			$types = [$imageType, "webp"];
@@ -101,6 +102,8 @@ class ResponsiveImageTag extends Tags
 						$srcset = null;
 						if ($provider === "imgix") {
 							$srcset = $this->getImgixSrcSet($asset, $breakpoint_ratio ?: $ratio, $crop_mode);
+						} elseif ($provider === "cloudflare") {
+							$srcset = CloudflareImage::srcset($asset, $this->sizes, $breakpoint_ratio ?: $ratio, $crop_mode);
 						} else {
 							$srcset = $this->getGlideSrcSet($asset, $breakpoint_ratio ?: $ratio, $type);
 						}
@@ -112,6 +115,8 @@ class ResponsiveImageTag extends Tags
 					$srcset = null;
 					if ($provider === "imgix") {
 						$srcset = $this->getImgixSrcSet($asset, $breakpoint_ratio ?: $ratio, $crop_mode);
+					} elseif ($provider === "cloudflare") {
+						$srcset = CloudflareImage::srcset($asset, $this->sizes, $breakpoint_ratio ?: $ratio, $crop_mode);
 					} else {
 						$srcset = $this->getGlideSrcSet($asset, $breakpoint_ratio ?: $ratio, $type);
 					}
@@ -164,6 +169,9 @@ class ResponsiveImageTag extends Tags
 				} else {
 					$width = $asset->width();
 					$height = $asset->height();
+					if ($provider === "cloudflare" && (!$width || !$height)) {
+						$width = $height = 1;
+					}
 				}
 
 				$srcsets[] = [
@@ -198,7 +206,12 @@ class ResponsiveImageTag extends Tags
 
 	public function getRatio($asset, $param, $fallback = true)
 	{
-		$ratio = $fallback ? $asset->width() / $asset->height() : null;
+		if ($fallback && config('statamic-image-renderer.provider') === 'cloudflare') {
+			[$width, $height] = $asset->dimensions();
+			$ratio = $width > 0 && $height > 0 ? $width / $height : null;
+		} else {
+			$ratio = $fallback ? $asset->width() / $asset->height() : null;
+		}
 		if (isset($param) && Str::contains($param, '/')) {
 			[$width, $height] = explode('/', $param);
 			$ratio = $width / $height;
@@ -209,7 +222,9 @@ class ResponsiveImageTag extends Tags
 	public function index()
 	{
 		$this->src = $this->params["src"];
-		if (is_string($this->src)) {
+		if (config('statamic-image-renderer.provider') === 'cloudflare') {
+			$asset = CloudflareImage::resolveAsset($this->src);
+		} else if (is_string($this->src)) {
 			$asset = Cache::rememberForever('image_' . $this->src, function () {
 				return AssetFacade::findByUrl($this->src);
 			});
